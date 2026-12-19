@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>{{ title }}</h2>
+  <a class="back" href="{% url 'manage:index' %}">بازگشت ←</a>
+</div>
+<form class="card user-form" method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}{% if field.name != "is_superuser" and field.name|slice:":4" != "can_" %}
+    {% if field.widget_type == "checkbox" %}<label class="check">{{ field }} {{ field.label }}</label>
+    {% else %}<div class="field">{{ field.label_tag }}{{ field }}</div>{% endif %}
+    {{ field.errors }}
+  {% endif %}{% endfor %}
+
+  {% if form.is_superuser %}
+  <label class="check">{{ form.is_superuser }} {{ form.is_superuser.label }}</label>
+  <fieldset id="permissions">
+    <legend>سطح دسترسی</legend>
+    {% for field in form.permission_fields %}<label class="check">{{ field }} {{ field.label }}</label>{% endfor %}
+    <small>بدون هیچ تیک، کاربر فقط مشاهده می‌کند. برای مدیریت هر تلویزیون، یوزر و رمز همان تلویزیون هم لازم است.</small>
+  </fieldset>
+  {% endif %}
+  <button>ذخیره</button>
+</form>
+{% if form.is_superuser %}
+<script>
+// سوپریوزر همهٔ دسترسی‌ها را دارد
+(function () {
+  var box = document.getElementById("id_is_superuser"), group = document.getElementById("permissions");
+  function sync() { group.classList.toggle("muted", box.checked); }
+  box.addEventListener("change", sync); sync();
+})();
+</script>
+{% endif %}
+{% endblock %}

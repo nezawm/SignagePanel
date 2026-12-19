@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>تلویزیون‌ها</h2>
+<div class="grid">
+  {% for screen in screens %}
+  <a class="card tile" href="{% url 'playlist' screen.number %}">
+    <div class="tile-screen"><span>{{ screen.number }}</span></div>
+    <div class="tile-info">
+      <h3>{{ screen.name }}</h3>
+      <div>تعداد فایل: {{ screen.media_count }}</div>
+      <div>{% if screen.user %}🔒 ورود با حساب تلویزیون{% else %}حساب ساخته نشده{% endif %}</div>
+      {% if screen.is_online %}<span class="badge online">● آنلاین</span>{% else %}<span class="badge offline">● آفلاین</span>{% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endblock %}

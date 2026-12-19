@@ -1,0 +1,27 @@
+# محرمانه
+.env
+.env.*
+!.env.example
+secret.key
+
+# داده‌ها
+db.sqlite3
+*.sqlite3
+*.sqlite3-journal
+media/
+data/
+backups/
+
+# پایتون و ابزارها
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# فایل‌های به‌روزرسانی
+*.zip

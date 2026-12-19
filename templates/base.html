@@ -1,0 +1,29 @@
+<!doctype html>
+{% load static %}
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b1b12">
+<title>{% block title %}پنل پخش{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/theme.css' %}?v={{ asset_version }}">
+</head>
+<body>
+<header>
+  <a class="brand" href="{% url 'dashboard' %}">
+    <span><b>پنل پخش</b><small>مدیریت تلویزیون‌ها</small></span>
+  </a>
+  {% if user.is_authenticated %}
+  <div class="header-actions">
+    {% if is_superadmin %}<a class="button" href="{% url 'manage:index' %}">داشبورد</a>{% endif %}
+    {% if access.can_change_password %}<a class="button" href="{% url 'password' %}">تغییر رمز من</a>{% endif %}
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="light">خروج</button></form>
+  </div>
+  {% endif %}
+</header>
+<main>
+  {% for message in messages %}<div class="card {% if message.level_tag == 'error' %}errorbox{% else %}success{% endif %}">{{ message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

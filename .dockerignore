@@ -1,0 +1,14 @@
+.git
+.github
+.env
+.env.*
+secret.key
+*.sqlite3
+media
+data
+backups
+.venv
+venv
+**/__pycache__
+*.zip
+*.log

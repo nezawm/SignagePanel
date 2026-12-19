@@ -1,0 +1,61 @@
+/* صفحهٔ ورود تلویزیون؛ بدون min() و aspect-ratio تا روی مرورگرهای قدیمی هم درست باشد */
+@font-face{font-family:"Vazir";src:url("../fonts/Vazir-Medium.ttf") format("truetype");font-weight:100 900}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:#2b1b12 url("../img/backdrop.svg") center/cover no-repeat fixed;color:#2a1a10;font-family:"Vazir",Tahoma,sans-serif}
+
+.page{position:relative;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
+h1{margin:0 0 2vh;font-size:7vh;line-height:1.3;color:#f6f1e4;letter-spacing:.04em}
+
+.tv{width:128vh;max-width:92vw}
+.screen-box{position:relative;padding-top:56.25%;background:#0c0c0e;border-radius:.8vh;box-shadow:0 2vh 5vh rgba(0,0,0,.28)}
+.screen{position:absolute;top:1.1vh;right:1.1vh;bottom:1.1vh;left:1.1vh;background:#e8e0cd;border-top:.8vh solid #5c3a24;
+  display:flex;align-items:center;justify-content:center;overflow:auto}
+.screen::after{content:"";position:absolute;top:0;right:0;width:5vh;height:5vh;background:#b9814a;
+  -webkit-clip-path:polygon(0 0,100% 100%,0 100%);clip-path:polygon(0 0,100% 100%,0 100%);pointer-events:none}
+.chin{height:1.6vh;margin:0 .6vh;background:linear-gradient(#34343a,#141417);border-radius:0 0 .8vh .8vh}
+.stand{display:flex;justify-content:space-between;padding:0 17%}
+.stand i{width:18%;height:3.4vh;background:linear-gradient(#222228,#55555d);
+  -webkit-clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);clip-path:polygon(40% 0,60% 0,100% 100%,0 100%)}
+
+form{width:62%;margin:auto}
+label{display:block;font-size:3.1vh;line-height:1.8;color:#4a3526}
+input[type=text],input[type=password]{display:block;width:100%;height:7.4vh;margin-bottom:1.4vh;padding:0 2vh;
+  font:3.4vh "Vazir",Tahoma,sans-serif;color:#2a1a10;background:#f6f1e4;border:.3vh solid #cbbca1;border-radius:1.4vh}
+.show{display:flex;align-items:center;font-size:2.6vh;cursor:pointer}
+.show input{width:3vh;height:3vh;margin:0 0 0 1.2vh}
+button{display:block;width:100%;height:8vh;margin-top:1.6vh;font:3.6vh "Vazir",Tahoma,sans-serif;cursor:pointer;
+  color:#f6f1e4;background:#5c3a24;border:.4vh solid #5c3a24;border-radius:1.4vh}
+/* مشخص بودن گزینهٔ انتخاب‌شده هنگام کار با ریموت */
+input:focus,button:focus{outline:.7vh solid #b9814a;outline-offset:.2vh}
+.error{margin:0 0 1vh;padding:.6vh 1.4vh;font-size:2.4vh;line-height:1.6;background:#f6f1e4;color:#a52f45;border:.2vh solid #a52f45;border-radius:1vh}
+
+/* مرحلهٔ ورود به مدیریت هر تلویزیون */
+.caption{margin:0 0 .5vh;text-align:center;font-size:3vh;line-height:1.7}
+.link{display:block;margin-top:1.2vh;text-align:center;font-size:2.3vh;color:#5c3a24}
+.link:focus{outline:.5vh solid #b9814a}
+.back{position:fixed;z-index:1;top:2vh;left:2vh;padding:.6vh 2.4vh;font-size:2.6vh;text-decoration:none;
+  color:#5c3a24;background:#e8e0cd;border:.3vh solid #b9814a;border-radius:1.4vh}
+.back:focus{outline:.6vh solid #d39a60}
+/* فرم‌های سه‌فیلدی از بالا قابل پیمایش بمانند */
+.screen form{margin:auto}
+
+/* موبایل و صفحهٔ عمودی */
+@media (orientation:portrait){
+  h1{font-size:36px;margin-bottom:16px}
+  .tv{width:94vw;max-width:94vw}
+  .screen-box{padding-top:0;padding:8px}
+  .screen{position:static;padding:22px 0}
+  form{width:84%}
+  label{font-size:16px}
+  input[type=text],input[type=password]{height:46px;font-size:17px;margin-bottom:10px;padding:0 12px;border-radius:10px}
+  .show{font-size:14px} .show input{width:18px;height:18px;margin:0 0 0 8px}
+  button{height:48px;font-size:18px;margin-top:12px;border-radius:10px}
+  .error{font-size:14px}
+  .caption{font-size:17px} .link{font-size:14px;margin-top:12px}
+  .back{top:10px;left:10px;font-size:14px;padding:5px 14px;border-width:1px;border-radius:8px}
+}
+
+/* پیام نداشتن دسترسی */
+.notice{width:80%;margin:auto;text-align:center;font-size:2.8vh;line-height:2}
+@media (orientation:portrait){ .notice{font-size:15px} }

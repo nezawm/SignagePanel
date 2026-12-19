@@ -1,0 +1,63 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b1b12">
+<title>{{ screen.name }} | TV Login</title>
+<link rel="stylesheet" href="{% static 'css/tv-login.css' %}?v={{ asset_version }}">
+</head>
+<body>
+<a class="back" href="{% url 'dashboard' %}">بازگشت ←</a>
+<div class="page">
+  <h1 dir="ltr">TV Login</h1>
+  <div class="tv">
+    <div class="screen-box">
+      <div class="screen">
+        {% if not screen.user and not access.can_manage_tv_accounts %}
+        <div class="notice">
+          <p class="caption">{{ screen.name }}</p>
+          {% for message in messages %}<p class="error">{{ message }}</p>{% endfor %}
+          <p>این تلویزیون هنوز حساب ندارد و شما اجازهٔ ساخت آن را ندارید.<br>از مدیر اصلی بخواهید.</p>
+        </div>
+        {% else %}
+        <form method="post" action="{% if screen.user and not reset %}{% url 'screen_unlock' screen.number %}{% else %}{% url 'screen_account' screen.number %}{% endif %}">
+          {% csrf_token %}
+          <p class="caption">{{ screen.name }}{% if not screen.user %} · ساخت حساب{% elif reset %} · ثبت حساب جدید{% endif %}</p>
+          {% for message in messages %}<p class="error">{{ message }}</p>{% endfor %}
+
+          {% if screen.user and reset %}
+          <label for="manager_password">رمز خودتان (پنل)</label>
+          <input type="password" name="manager_password" id="manager_password" dir="ltr" autocomplete="off" required autofocus>
+          {% endif %}
+
+          <label for="id_username">نام کاربری</label>
+          <input type="text" name="username" id="id_username" dir="ltr" autocomplete="off" autocapitalize="none"
+                 spellcheck="false" maxlength="150" required {% if not reset %}autofocus{% endif %}>
+          <label for="id_password">رمز عبور{% if not screen.user or reset %} (حداقل ۶ کاراکتر){% endif %}</label>
+          <input type="password" name="password" id="id_password" dir="ltr" autocomplete="new-password"
+                 {% if not screen.user or reset %}minlength="6"{% endif %} required>
+          <label class="show"><input type="checkbox" id="show"> نمایش رمز</label>
+          <button>{% if not screen.user %}ساخت حساب{% elif reset %}ثبت حساب جدید{% else %}ورود{% endif %}</button>
+
+          {% if screen.user %}
+            {% if reset %}<a class="link" href="{% url 'playlist' screen.number %}">انصراف</a>
+            {% elif access.can_manage_tv_accounts %}<a class="link" href="?reset=1">اطلاعات ورود را فراموش کرده‌اید؟</a>{% endif %}
+          {% endif %}
+        </form>
+        {% endif %}
+      </div>
+    </div>
+    <div class="chin"></div>
+    <div class="stand"><i></i><i></i></div>
+  </div>
+</div>
+<script>
+var show = document.getElementById("show");  // در حالت «بدون دسترسی» فرمی نیست
+if (show) show.onchange = function () {
+  document.getElementById("id_password").type = this.checked ? "text" : "password";
+};
+</script>
+</body>
+</html>

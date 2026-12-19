@@ -1,0 +1,149 @@
+/* صفحهٔ ورود پنل؛ پالت: قهوه‌ای + کرم لوگو (کارت کرمی تا لوگوی مشکی مثل نسخهٔ اصلی واضح باشد) */
+@font-face{font-family:"Vazir";src:url("../fonts/Vazir-Medium.ttf") format("truetype");font-weight:100 900;font-display:swap}
+
+:root{
+  --bg:#2b1b12; --bg-2:#35241a; --ink:#1d120b; --line:#cbbca1;
+  --brown:#5c3a24; --brown-2:#7a4d2e; --caramel:#b9814a; --caramel-2:#d39a60;
+  --cream:#e8e0cd; --cream-2:#f6f1e4; --text:#2a1a10; --muted:#7a6a58; --red:#a52f45;
+  --logo-ink:#080706;
+  --ease:cubic-bezier(.7,0,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);overflow-x:hidden;
+  font:15px/1.9 "Vazir",Tahoma,sans-serif}
+
+/* ---------- پس‌زمینهٔ هندسی ----------
+   هر خط و تیغه یک لایهٔ جدا است تا موشن فقط با transform/opacity (روی GPU) انجام شود */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-in{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--s,1))}
+.bg i{position:absolute;display:block}
+.slab{background:#35241a}.slab.s2{background:#3d2a1e}.slab.s3{background:#221610}
+.corner{left:0;top:0;width:190px;height:190px;background:var(--caramel);-webkit-clip-path:polygon(0 0,100% 0,0 100%);clip-path:polygon(0 0,100% 0,0 100%);transform-origin:0 0}
+.ln{background:var(--caramel);transform-origin:0 50%;transform:rotate(var(--r)) scaleX(1)}
+.ln.b{opacity:.55}.ln.c{opacity:.8}
+.glow{position:fixed;left:50%;top:46%;width:min(900px,120vw);aspect-ratio:1;transform:translate(-50%,-50%);z-index:0;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(232,224,205,.10),rgba(185,129,74,.05) 55%,transparent 72%)}
+
+/* ---------- صحنه و کارت ---------- */
+.stage{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:28px 16px calc(28px + env(safe-area-inset-bottom))}
+.panel{position:relative;width:100%;max-width:410px;padding:30px 34px 34px;text-align:center}
+/* رنگ کارت دقیقاً هم‌رنگ زمینهٔ لوگو است (بدون گرادیان) تا لبهٔ لوگو دیده نشود */
+.panel::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--cream);
+  border:1px solid rgba(92,58,36,.35);border-top:4px solid var(--brown);
+  -webkit-clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% 100%,0 100%);clip-path:polygon(0 0,calc(100% - 34px) 0,100% 34px,100% 100%,0 100%);
+  }
+.panel::after{content:"";position:absolute;top:0;right:0;width:34px;height:34px;background:var(--caramel);
+  -webkit-clip-path:polygon(0 0,100% 100%,0 100%);clip-path:polygon(0 0,100% 100%,0 100%)}
+
+.slot{display:block;width:132px;aspect-ratio:854/938;margin:0 auto 10px;text-decoration:none}
+
+/* ---------- لوگو ----------
+   لوگو مشکی است؛ پشتش یک صفحهٔ کرمی (::before) دارد که همراه لوگو حرکت می‌کند،
+   پس هم وسط صفحهٔ قهوه‌ای و هم داخل کارت دقیقاً مثل عکس اصلی واضح دیده می‌شود */
+.logo{position:relative;width:100%;aspect-ratio:854/938;isolation:isolate}
+.logo::before{content:"";position:absolute;inset:-5% -9% -4%;z-index:-1;background:var(--cream);border-radius:18px;
+  box-shadow:0 0 0 rgba(0,0,0,0);transition:box-shadow .7s ease}
+.logo img,.l-draw{position:absolute;inset:0;width:100%;height:100%;user-select:none;-webkit-user-drag:none}
+.l-draw{display:none;overflow:visible}
+.l-draw circle{fill:none;stroke:var(--logo-ink);stroke-width:15;stroke-dasharray:1;stroke-dashoffset:1}
+
+/* ---------- متن‌ها و فرم ---------- */
+h1{margin:0;font-size:25px;line-height:1.6;color:var(--text);font-weight:700}
+.sub{margin:0 0 18px;color:var(--muted);font-size:13.5px;line-height:1.7}
+form{text-align:right}
+label{display:block;margin:10px 0 2px;color:#4a3526;font-size:14px}
+input[type=text],input[type=password]{display:block;width:100%;height:46px;padding:0 14px;margin:0;
+  font:16px "Vazir",Tahoma,sans-serif;color:var(--text);background:var(--cream-2);border:1px solid var(--line);border-radius:10px;
+  transition:border-color .18s,box-shadow .18s,background .18s}
+input[type=text]:hover,input[type=password]:hover{border-color:#a8966f}
+input[type=text]:focus,input[type=password]:focus{outline:none;border-color:var(--brown);background:#fff;box-shadow:0 0 0 3px rgba(185,129,74,.35)}
+.show{display:flex;align-items:center;gap:8px;margin:10px 0 0;color:var(--muted);font-size:13.5px;cursor:pointer;width:max-content}
+.show input{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;border:1px solid var(--line);border-radius:5px;background:var(--cream-2);cursor:pointer;display:grid;place-content:center}
+.show input::after{content:"";width:9px;height:5px;border:solid var(--cream-2);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) scale(0);transition:transform .15s;margin-top:-2px}
+.show input:checked{background:var(--brown);border-color:var(--brown)}
+.show input:checked::after{transform:rotate(-45deg) scale(1)}
+.show input:focus-visible{outline:3px solid rgba(185,129,74,.55);outline-offset:2px}
+
+button[type=submit]{position:relative;overflow:hidden;display:block;width:100%;height:48px;margin-top:18px;border:0;border-radius:10px;
+  font:700 17px "Vazir",Tahoma,sans-serif;color:var(--cream-2);background:var(--brown);cursor:pointer;transition:background .18s,transform .12s,box-shadow .18s}
+button[type=submit]::before{content:"";position:absolute;top:0;bottom:0;width:40%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg)}
+button[type=submit]:hover{background:var(--brown-2);box-shadow:0 8px 26px rgba(92,58,36,.38)}
+button[type=submit]:hover::before{left:130%;transition:left .65s ease}
+button[type=submit]:active{transform:translateY(1px)}
+button[type=submit]:focus-visible{outline:3px solid var(--caramel);outline-offset:3px}
+button[type=submit] span{position:relative}
+button[type=submit][disabled]{opacity:.7;cursor:wait}
+
+.err{margin:0 0 6px;padding:8px 12px;font-size:14px;line-height:1.7;color:var(--red);background:rgba(165,47,69,.08);border:1px solid rgba(165,47,69,.4);border-radius:10px;text-align:right}
+footer{margin-top:18px;color:#a8917a;font-size:12.5px;direction:ltr;letter-spacing:.06em}
+
+/* ---------- موشن ورود ----------
+   فقط transform و opacity؛ بدون blur، mask، clip-path و filter متحرک (اینها روان نبودند).
+   انیمیشن‌ها تا وقتی کلاس play نیامده (عکس‌ها دیکد نشده‌اند) شروع نمی‌شوند. */
+
+/* لوگو وسط صفحه، بزرگ؛ کارت هنوز پنهان */
+html.intro .logo{position:fixed;left:50%;top:50%;width:min(56vh,74vw,420px);margin:0;transform:translate(-50%,-50%);z-index:20}
+html.intro .logo::before{opacity:0;transform:scale(.94);box-shadow:0 30px 90px rgba(0,0,0,.5)}
+html.intro .panel::before,html.intro .panel::after,html.intro .fields{opacity:0}
+html.intro body{overflow:hidden}
+
+/* حالت اولیه (پنهان) */
+html.intro .corner{transform:scale(0)}
+html.intro .ln{transform:rotate(var(--r)) scaleX(0)}
+html.intro .l-draw{display:block}
+html.intro .l-ring{opacity:0}
+html.intro .l-dog{opacity:0;transform:translateY(6%) scale(.95)}
+html.intro .l-word{opacity:0;transform:translateY(14%) scaleX(.8)}
+html.intro .l-lines{transform:scaleX(0)}
+html.intro .l-odin{opacity:0}
+html.intro .logo,html.intro .logo img,html.intro .l-draw,html.intro .ln,html.intro .corner{will-change:transform,opacity}
+
+/* پخش */
+html.intro.play .logo::before{animation:plateIn .6s var(--ease) forwards}
+html.intro.play .corner{animation:cornerIn .6s var(--ease) .1s forwards}
+html.intro.play .ln{animation:lnIn 1.2s var(--ease) forwards}
+html.intro.play .ln.l2,html.intro.play .ln.l2b{animation-delay:.12s}
+html.intro.play .ln.l3{animation-delay:.2s}html.intro.play .ln.l4{animation-delay:.3s}
+html.intro.play .ln.c{animation-delay:.35s}
+html.intro.play .l-draw circle{animation:ringDraw 1.05s var(--ease) .15s forwards}
+html.intro.play .l-ring{animation:ringSolid .35s ease 1.12s forwards}
+html.intro.play .l-dog{animation:dogIn .9s cubic-bezier(.2,.7,.2,1) .7s forwards}
+html.intro.play .l-word{animation:wordIn .7s cubic-bezier(.2,.7,.2,1) 1.35s forwards}
+html.intro.play .l-lines{animation:growX .6s var(--ease) 1.8s forwards}
+html.intro.play .l-odin{animation:fade .5s ease 1.85s forwards}
+@keyframes plateIn{to{opacity:1;transform:none}}
+@keyframes fade{to{opacity:1}}
+@keyframes cornerIn{to{transform:scale(1)}}
+@keyframes lnIn{to{transform:rotate(var(--r)) scaleX(1)}}
+@keyframes ringDraw{to{stroke-dashoffset:0}}
+@keyframes ringSolid{to{opacity:1}}
+@keyframes dogIn{to{opacity:1;transform:none}}
+@keyframes wordIn{to{opacity:1;transform:none}}
+@keyframes growX{to{transform:scaleX(1)}}
+
+/* ظاهر شدن کارت پس از جابه‌جایی لوگو */
+.panel.reveal::before,.panel.reveal::after{animation:cardIn .7s var(--ease) both}
+.panel.reveal .fields{animation:fieldsIn .7s ease .2s both}
+@keyframes cardIn{from{opacity:0;transform:scale(.97) translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fieldsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* بدون موشن: کارت ساده و آرام ظاهر شود */
+html:not(.intro) .panel::before,html:not(.intro) .fields{animation:fieldsIn .45s ease both}
+
+/* ---------- موبایل ---------- */
+@media (max-width:480px){
+  .panel{padding:24px 22px 28px}
+  .slot{width:112px}
+  h1{font-size:22px}
+  .ln{stroke-width:5}
+}
+@media (max-height:640px) and (orientation:landscape){
+  .stage{justify-content:flex-start}
+  .slot{width:84px;margin-bottom:2px}
+  .panel{padding-top:18px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}

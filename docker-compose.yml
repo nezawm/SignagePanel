@@ -1,0 +1,32 @@
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATA_DIR: /data
+      HOST: 0.0.0.0
+      PORT: 8000
+      HTTPS: "1"
+      BEHIND_PROXY: "1"
+      ALLOWED_HOSTS: ${DOMAIN:?DOMAIN را در .env بنویسید}
+      CSRF_TRUSTED_ORIGINS: https://${DOMAIN}
+    volumes:
+      - appdata:/data
+
+  # گواهی HTTPS را خودکار می‌گیرد و تمدید می‌کند
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN} --to web:8000
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      - web
+
+volumes:
+  appdata:
+  caddy_data:

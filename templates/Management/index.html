@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}داشبورد کاربران{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>داشبورد</h2>
+  <a class="back" href="{% url 'dashboard' %}">بازگشت ←</a>
+</div>
+
+<div class="page-head">
+  <h3>کاربران پنل</h3>
+  <a class="button" href="{% url 'manage:panel_add' %}">+ کاربر جدید</a>
+</div>
+{% for row in panel_users %}
+<div class="card row">
+  <div class="grow">
+    <b><bdi>{{ row.user.username }}</bdi></b>{% if row.user.first_name %} — {{ row.user.first_name }}{% endif %}
+    {% if row.user.pk == user.pk %}<span class="badge tag">خود شما</span>{% endif %}
+    {% if not row.user.is_active %}<span class="badge offline">غیرفعال</span>{% endif %}<br>
+    <small>{% if row.user.is_superuser %}سوپریوزر · همهٔ دسترسی‌ها{% elif not row.user.is_staff %}بدون دسترسی به پنل{% elif row.granted %}{{ row.granted|join:"، " }}{% else %}فقط مشاهده{% endif %}</small>
+  </div>
+  <div class="actions">
+    <a class="button light" href="{% url 'manage:panel_edit' row.user.pk %}">ویرایش</a>
+    {% if row.user.pk != user.pk %}
+    <form class="inline" method="post" action="{% url 'manage:delete' row.user.pk %}" onsubmit="return confirm('این کاربر حذف شود؟')">{% csrf_token %}<button class="danger">حذف</button></form>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+
+<div class="page-head section">
+  <h3>کاربران تلویزیون (TV)</h3>
+  <a class="button" href="{% url 'manage:tv_new' %}">+ تلویزیون جدید</a>
+</div>
+{% for screen in tv_screens %}
+<div class="card row">
+  <b class="number">{{ screen.number }}</b>
+  <div class="grow">
+    <b><bdi>{{ screen.user.username }}</bdi></b>
+    {% if not screen.user.is_active %}<span class="badge offline">غیرفعال</span>{% endif %}<br>
+    <small>{{ screen.name }}</small>
+  </div>
+  <div class="actions">
+    <a class="button light" href="{% url 'manage:tv_edit' screen.user.pk %}">ویرایش</a>
+    <form class="inline" method="post" action="{% url 'manage:delete' screen.user.pk %}" onsubmit="return confirm('حساب این تلویزیون حذف شود؟ فایل‌های آن باقی می‌مانند.')">{% csrf_token %}<button class="danger">حذف</button></form>
+  </div>
+</div>
+{% endfor %}
+{% for screen in free_screens %}
+<div class="card row">
+  <b class="number">{{ screen.number }}</b>
+  <div class="grow">{{ screen.name }}<br><small>حساب ندارد</small></div>
+  <a class="button light" href="{% url 'manage:tv_add' %}?screen={{ screen.number }}">ساخت حساب</a>
+</div>
+{% endfor %}
+{% endblock %}

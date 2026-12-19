@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{{ screen.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>{{ screen.name }}</h2>
+  <a class="back" href="{% url 'dashboard' %}">بازگشت ←</a>
+</div>
+
+{% if access.can_manage_tv_accounts %}
+<div class="card">
+  <h3 class="card-title">حساب ورود این تلویزیون</h3>
+  {% if screen.user %}<p>حساب فعلی: <code>{{ screen.user.username }}</code></p>
+  {% else %}<p class="warn">هنوز حسابی ساخته نشده است.</p>{% endif %}
+  <p>روی تلویزیون این آدرس را باز کنید و با حساب بالا وارد شوید:<br><code>{{ login_url }}</code></p>
+  <form method="post" action="{% url 'screen_account' screen.number %}">
+    {% csrf_token %}
+    {{ account_form.as_p }}
+    <button>{% if screen.user %}تغییر حساب{% else %}ساخت حساب{% endif %}</button>
+  </form>
+</div>
+{% endif %}
+
+{% if access.can_upload %}
+<div class="card">
+  <form method="post" enctype="multipart/form-data" id="upload">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button>آپلود</button>
+    <progress id="bar" max="100" value="0" hidden></progress>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h3 class="card-title">پیش‌نمایش پخش</h3>
+  <div class="preview">
+    <iframe src="{% url 'player' screen.number %}" title="پیش‌نمایش {{ screen.name }}" allow="fullscreen" allowfullscreen></iframe>
+  </div>
+  <small>برای دیدن در حالت تمام‌صفحه، دکمهٔ «تمام‌صفحه» پایین پخش‌کننده را بزنید.</small>
+</div>
+
+<h3>لیست پخش (به ترتیب از بالا)</h3>
+{% for item in items %}
+<div class="card row {% if not item.is_active %}off{% endif %}">
+  <b class="number">{{ forloop.counter }}</b>
+  {% if item.kind == "image" %}<img class="thumb" src="{{ item.file.url }}" alt="">
+  {% else %}<video class="thumb" src="{{ item.file.url }}#t=1" preload="metadata" muted></video>{% endif %}
+  <div class="grow">{{ item.title }}<br><small>{{ item.get_kind_display }}{% if item.kind == "image" %} · {{ item.duration }} ثانیه{% endif %}{% if item.processing %} · در حال کمپرس… (تا پایان کمپرس پخش نمی‌شود){% endif %}{% if not item.is_active %} · غیرفعال{% endif %}</small></div>
+  <div>
+    {% if access.can_reorder %}
+    <form class="inline" method="post" action="{% url 'media_action' item.pk 'up' %}">{% csrf_token %}<button class="light" title="بالا" {% if forloop.first %}disabled{% endif %}>▲</button></form>
+    <form class="inline" method="post" action="{% url 'media_action' item.pk 'down' %}">{% csrf_token %}<button class="light" title="پایین" {% if forloop.last %}disabled{% endif %}>▼</button></form>
+    {% endif %}
+    {% if access.can_toggle %}
+    <form class="inline" method="post" action="{% url 'media_action' item.pk 'toggle' %}">{% csrf_token %}<button class="light">{% if item.is_active %}توقف پخش{% else %}فعال‌سازی{% endif %}</button></form>
+    {% endif %}
+    {% if access.can_delete %}
+    <form class="inline" method="post" action="{% url 'media_action' item.pk 'delete' %}" onsubmit="return confirm('این فایل حذف شود؟')">{% csrf_token %}<button class="danger">حذف</button></form>
+    {% endif %}
+  </div>
+</div>
+{% empty %}
+<div class="card">هنوز فایلی اضافه نشده است.</div>
+{% endfor %}
+
+{% if has_processing %}<script>setTimeout(function () { location.reload(); }, 15000);</script>{% endif %}
+<script>
+// نمایش درصد آپلود
+var upload = document.getElementById("upload");  // بدون دسترسی آپلود وجود ندارد
+if (upload) upload.addEventListener("submit", function (e) {
+  e.preventDefault();
+  var form = this, bar = document.getElementById("bar"), button = form.querySelector("button");
+  var xhr = new XMLHttpRequest();
+  button.disabled = true; bar.hidden = false;
+  xhr.upload.onprogress = function (ev) { if (ev.lengthComputable) bar.value = ev.loaded / ev.total * 100; };
+  xhr.onload = function () {
+    // در صورت خطای فرم، پاسخ همان صفحه همراه با متن خطاست
+    var page = new DOMParser().parseFromString(xhr.responseText, "text/html");
+    var error = page.querySelector(".errorlist");
+    if (xhr.status === 200 && !error) location.reload();
+    else if (error) { alert(error.textContent.trim()); button.disabled = false; bar.hidden = true; }
+    else { alert("آپلود ناموفق بود (کد " + xhr.status + ")"); button.disabled = false; }
+  };
+  xhr.onerror = function () { alert("ارتباط با سرور قطع شد."); button.disabled = false; };
+  xhr.open("POST", location.href);
+  xhr.send(new FormData(form));
+});
+</script>
+{% endblock %}

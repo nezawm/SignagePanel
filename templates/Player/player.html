@@ -1,0 +1,357 @@
+<!doctype html>
+{% load static %}
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>{{ screen.name }}</title>
+<style>
+  @font-face{font-family:"Vazir";src:url("{% static 'fonts/Vazir-Medium.ttf' %}") format("truetype")}
+  html,body{margin:0;width:100%;height:100%;background:#2b1b12;overflow:hidden;cursor:none}
+  body.ui{cursor:default}
+  html:fullscreen,html:-webkit-full-screen{width:100%;height:100%;background:#000}
+  #stage img,#stage video{background:#000}
+  #stage,#stage img,#stage video{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
+  #idle{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        background:#2b1b12 url("{% static 'img/backdrop.svg' %}") center/cover no-repeat}
+  #notice{position:relative;max-width:80%;padding:28px 48px;text-align:center;color:#2a1a10;background:#e8e0cd;border-top:5px solid #5c3a24;font:28px Vazir,Tahoma,sans-serif}
+  #notice:after{content:"";position:absolute;top:-5px;right:0;border-style:solid;border-width:0 34px 34px 0;border-color:transparent #b9814a transparent transparent}
+  #fs{position:fixed;left:50%;bottom:3%;margin-left:-110px;width:220px;z-index:10;padding:12px 0;border:2px solid #b9814a;
+      border-radius:999px;background:rgba(43,27,18,.85);color:#f6f1e4;font:20px Vazir,Tahoma,sans-serif;cursor:pointer;
+      opacity:0;pointer-events:none;transition:opacity .25s}
+  body.ui #fs{opacity:1;pointer-events:auto}
+  #fs:focus{outline:3px solid #f0c27b}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="idle">
+  <div id="notice">{{ screen.name }}: در حال دریافت لیست پخش…</div>
+</div>
+<button id="fs" type="button">تمام‌صفحه</button>
+<script>
+// عمداً با جاوااسکریپت قدیمی نوشته شده تا روی تلویزیون‌های قدیمی‌تر هم اجرا شود
+(function () {
+  var URL_LIST = "{% url 'playlist_json' screen.number %}";
+  var STORE = "playlist-{{ screen.number }}";
+  var stage = document.getElementById("stage");
+  var notice = document.getElementById("notice");
+  var idleBox = document.getElementById("idle");
+  var items = [], currentId = null, index = -1, timer = null, token = 0, idle = true;
+
+  // ---- ذخیرهٔ محلی فایل‌ها: هر فایل فقط یک بار از سرور دانلود می‌شود و بعد از حافظهٔ خود دستگاه پخش می‌شود
+  var PREFIX = "{{ screen.number }}|", CHUNK = 4 * 1024 * 1024, DB_NAME = "signage-media", DB_STORE = "files";
+  var canCache = !!(window.Blob && window.URL && URL.createObjectURL);
+  var db = null;        // IndexedDB (اگر در دسترس نبود، فقط تا بستن صفحه در حافظه می‌ماند)
+  var blobs = {};       // آدرس فایل -> Blob آمادهٔ پخش
+  var objUrls = {};     // آدرس فایل -> blob: URL
+  var partial = {};     // دانلودهای نیمه‌کاره (ادامه از همان نقطه)
+  var fails = {}, retryAt = {}, downloading = null, progress = "";
+
+  try { items = JSON.parse(localStorage.getItem(STORE)) || []; } catch (e) {}
+
+  function openDb(cb) {
+    var done = false;
+    function finish(d) { if (!done) { done = true; db = d; cb(); } }
+    try {
+      var req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore(DB_STORE); };
+      req.onsuccess = function () { finish(req.result); };
+      req.onerror = req.onblocked = function () { finish(null); };
+      setTimeout(function () { finish(null); }, 5000);
+    } catch (e) { finish(null); }
+  }
+
+  function dbGet(key, cb) {
+    if (!db) { cb(null); return; }
+    try {
+      var r = db.transaction(DB_STORE).objectStore(DB_STORE).get(key);
+      r.onsuccess = function () { cb(r.result || null); };
+      r.onerror = function () { cb(null); };
+    } catch (e) { cb(null); }
+  }
+
+  function dbPut(key, blob, cb) {
+    if (!db) { cb(); return; }
+    try {
+      var t = db.transaction(DB_STORE, "readwrite");
+      t.objectStore(DB_STORE).put(blob, key);
+      t.oncomplete = cb;
+      t.onerror = t.onabort = cb;
+    } catch (e) { cb(); }
+  }
+
+  function dbPrune(keep) {
+    // فایل‌هایی که دیگر در لیست پخش این تلویزیون نیستند پاک می‌شوند
+    for (var u in blobs) if (!keep[u]) {
+      if (objUrls[u]) { try { URL.revokeObjectURL(objUrls[u]); } catch (e) {} delete objUrls[u]; }
+      delete blobs[u];
+    }
+    if (!db) return;
+    try {
+      var store = db.transaction(DB_STORE, "readwrite").objectStore(DB_STORE);
+      var cur = store.openCursor();
+      cur.onsuccess = function () {
+        var c = cur.result;
+        if (!c) return;
+        var k = String(c.key);
+        if (k.indexOf(PREFIX) === 0 && !keep[k.substring(PREFIX.length)]) c["delete"]();
+        c["continue"]();
+      };
+    } catch (e) {}
+  }
+
+  function hydrate(list, cb) {
+    // فایل‌های ذخیره‌شده از قبل را از حافظهٔ دستگاه برمی‌دارد (بدون هیچ دانلودی)
+    var pending = 0, started = false;
+    function one() { pending--; if (started && pending === 0) cb(); }
+    list.forEach(function (m) {
+      if (blobs[m.url]) return;
+      pending++;
+      dbGet(PREFIX + m.url, function (b) { if (b) blobs[m.url] = b; one(); });
+    });
+    started = true;
+    if (pending === 0) cb();
+  }
+
+  function srcFor(item) {
+    // آدرس آمادهٔ پخش؛ اگر مرورگر ذخیره‌سازی را پشتیبانی نکند، مستقیم از سرور (روش قدیمی)
+    if (!canCache) return item.url;
+    var b = blobs[item.url];
+    if (!b) return null;
+    return objUrls[item.url] || (objUrls[item.url] = URL.createObjectURL(b));
+  }
+
+  function wanted(url) { return items.some(function (m) { return m.url === url; }); }
+
+  function updateNotice() {
+    if (idle && items.length) notice.textContent = "{{ screen.name|escapejs }}: در حال دانلود فایل‌ها…" + progress;
+  }
+
+  function pump() {
+    if (!canCache || downloading) return;
+    var now = +new Date();
+    for (var i = 0; i < items.length; i++) {
+      var m = items[i];
+      if (!blobs[m.url] && (retryAt[m.url] || 0) <= now) { download(m); return; }
+    }
+  }
+
+  function download(item) {
+    var url = item.url;
+    var st = partial[url] || (partial[url] = { parts: [], got: 0, total: 0, type: "" });
+    downloading = url;
+    function end() { downloading = null; progress = ""; }
+    function fail() {
+      end();
+      fails[url] = (fails[url] || 0) + 1;
+      var wait = Math.min(15000 * Math.pow(2, fails[url] - 1), 600000);  // ۱۵ ثانیه تا حداکثر ۱۰ دقیقه
+      retryAt[url] = +new Date() + wait;
+      setTimeout(pump, wait + 100);
+      pump();
+    }
+    function finish() {
+      var blob = new Blob(st.parts, { type: st.type || "video/mp4" });
+      delete partial[url];
+      if (!wanted(url)) { end(); pump(); return; }
+      dbPut(PREFIX + url, blob, function () {
+        blobs[url] = blob;
+        fails[url] = 0;
+        end();
+        if (idle) next();
+        pump();
+      });
+    }
+    function chunk() {
+      if (!wanted(url)) { delete partial[url]; end(); pump(); return; }
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", url);
+      xhr.responseType = "blob";
+      xhr.timeout = 120000;
+      xhr.setRequestHeader("Range", "bytes=" + st.got + "-" + (st.got + CHUNK - 1));
+      xhr.onload = function () {
+        var type = xhr.getResponseHeader("Content-Type");
+        if (type) st.type = type;
+        if (xhr.status === 206) {
+          var m = /\/(\d+)\s*$/.exec(xhr.getResponseHeader("Content-Range") || "");
+          st.total = m ? parseInt(m[1], 10) : 0;
+          st.parts.push(xhr.response);
+          st.got += xhr.response.size;
+          progress = st.total ? " " + Math.floor(st.got * 100 / st.total) + "٪" : "";
+          updateNotice();
+          if (xhr.response.size === 0 || (st.total ? st.got >= st.total : xhr.response.size < CHUNK)) finish(); else chunk();
+        } else if (xhr.status === 200) {
+          st.parts = [xhr.response]; st.got = xhr.response.size; st.total = st.got;
+          finish();
+        } else if (xhr.status === 416 && st.got > 0) {
+          finish();
+        } else {
+          if (xhr.status === 404) { delete partial[url]; }
+          fail();
+        }
+      };
+      xhr.onerror = xhr.ontimeout = fail;
+      xhr.send();
+    }
+    chunk();
+  }
+
+  function clearStage() {
+    clearTimeout(timer);
+    var v = stage.querySelector("video");
+    if (v) { v.pause(); v.removeAttribute("src"); v.load(); }
+    stage.innerHTML = "";
+  }
+
+  function next() {
+    token++;
+    var mine = token;
+    clearStage();
+    if (!items.length) {
+      idle = true; currentId = null; index = -1;
+      notice.textContent = "{{ screen.name|escapejs }}: فایلی برای پخش نیست";
+      idleBox.style.display = "flex";
+      return;
+    }
+    // مورد بعدی را بر اساس آخرین مورد پخش‌شده پیدا می‌کند، حتی اگر لیست عوض شده باشد
+    var found = -1;
+    for (var i = 0; i < items.length; i++) if (items[i].id === currentId) found = i;
+    var start = found >= 0 ? found + 1 : index + 1, pick = -1, src = null;
+    // فقط فایل‌هایی که کامل دانلود شده‌اند پخش می‌شوند؛ بقیه در پس‌زمینه دانلود می‌شوند
+    for (var k = 0; k < items.length; k++) {
+      var j = (start + k) % items.length;
+      src = srcFor(items[j]);
+      if (src) { pick = j; break; }
+    }
+    if (pick < 0) {
+      idle = true; currentId = null; index = -1;
+      idleBox.style.display = "flex";
+      notice.textContent = "";
+      updateNotice();
+      pump();
+      return;
+    }
+    idle = false;
+    idleBox.style.display = "none";
+    index = pick;
+    var item = items[index];
+    currentId = item.id;
+
+    function done() { if (mine === token) next(); }
+    function failed() {
+      if (mine !== token) return;
+      clearTimeout(timer);
+      timer = setTimeout(done, 3000);
+    }
+
+    if (item.kind === "image") {
+      var img = document.createElement("img");
+      img.onload = function () { if (mine === token) timer = setTimeout(done, item.duration * 1000); };
+      img.onerror = failed;
+      img.src = src;
+      stage.appendChild(img);
+    } else {
+      var video = document.createElement("video");
+      video.autoplay = true;
+      video.muted = true;
+      video.setAttribute("muted", "");
+      video.setAttribute("playsinline", "");
+      video.onended = done;
+      video.onerror = failed;
+      // اگر ویدیو ۲۰ ثانیه گیر کند، سراغ مورد بعدی می‌رود
+      function watch() { if (mine === token) { clearTimeout(timer); timer = setTimeout(done, 20000); } }
+      video.ontimeupdate = watch;
+      video.src = src;
+      stage.appendChild(video);
+      watch();
+      var p = video.play();
+      if (p && p["catch"]) p["catch"](function () {});
+    }
+  }
+
+  function refresh() {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", URL_LIST);
+    xhr.timeout = 15000;
+    xhr.onload = function () {
+      // رمز عوض شده یا از حساب خارج شده: لیست ذخیره‌شده پاک و صفحهٔ ورود باز می‌شود
+      if (xhr.status === 401 || xhr.status === 403) {
+        try { localStorage.removeItem(STORE); } catch (e) {}
+        location.href = "{% url 'tv_login' %}";
+        return;
+      }
+      if (xhr.status !== 200) return;
+      var fresh;
+      try { fresh = JSON.parse(xhr.responseText).items; } catch (e) { return; }
+      var stillThere = fresh.some(function (m) { return m.id === currentId; });
+      var keep = {};
+      fresh.forEach(function (m) { keep[m.url] = true; });
+      items = fresh;
+      try { localStorage.setItem(STORE, JSON.stringify(fresh)); } catch (e) {}
+      hydrate(fresh, function () {
+        dbPrune(keep);
+        pump();
+        // اگر مورد در حال پخش حذف یا غیرفعال شد، همان لحظه عوض می‌شود
+        if (idle || !stillThere) next();
+      });
+    };
+    xhr.send();
+  }
+
+  // دکمهٔ تمام‌صفحه: در هر اندازه‌ای که پخش شود، با زدن آن کل صفحه (بدون نوار مرورگر) پخش می‌شود
+  var fsBtn = document.getElementById("fs");
+  var root = document.documentElement, doc = document, hideTimer = null;
+  var requestFs = root.requestFullscreen || root.webkitRequestFullscreen || root.mozRequestFullScreen || root.msRequestFullscreen;
+  var exitFs = doc.exitFullscreen || doc.webkitExitFullscreen || doc.mozCancelFullScreen || doc.msExitFullscreen;
+
+  function isFs() {
+    return !!(doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement);
+  }
+
+  function showUi() {
+    // در حالت پنجره‌ای دکمه همیشه دیده می‌شود؛ در تمام‌صفحه بعد از چند ثانیه پنهان می‌شود
+    document.body.className = "ui";
+    clearTimeout(hideTimer);
+    if (isFs()) hideTimer = setTimeout(function () { document.body.className = ""; }, 4000);
+  }
+
+  function toggleFs() {
+    if (isFs()) { exitFs.call(doc); return; }
+    var r = requestFs.call(root);
+    if (r && r["catch"]) r["catch"](function () {});
+  }
+
+  if (!requestFs) {
+    fsBtn.style.display = "none";  // مرورگر تمام‌صفحه را پشتیبانی نمی‌کند
+  } else {
+    fsBtn.onclick = toggleFs;
+    var onFsChange = function () {
+      fsBtn.textContent = isFs() ? "خروج از تمام‌صفحه" : "تمام‌صفحه";
+      showUi();
+    };
+    ["fullscreenchange", "webkitfullscreenchange", "mozfullscreenchange", "MSFullscreenChange"].forEach(function (name) {
+      doc.addEventListener(name, onFsChange);
+    });
+    ["mousemove", "mousedown", "touchstart"].forEach(function (name) {
+      doc.addEventListener(name, showUi);
+    });
+    doc.addEventListener("keydown", function (e) {
+      showUi();
+      if (e.keyCode === 70) toggleFs();  // کلید F
+    });
+    showUi();
+    try { fsBtn.focus(); } catch (e) {}  // با کنترل تلویزیون مستقیم قابل انتخاب باشد
+  }
+
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  openDb(function () {
+    hydrate(items, function () {
+      next();
+      refresh();
+      setInterval(refresh, 20000);
+    });
+  });
+})();
+</script>
+</body>
+</html>

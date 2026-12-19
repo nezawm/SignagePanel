@@ -1,0 +1,42 @@
+{% load static %}
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2b1b12">
+<title>TV Login</title>
+<link rel="stylesheet" href="{% static 'css/tv-login.css' %}?v={{ asset_version }}">
+</head>
+<body>
+<div class="page">
+  <h1 dir="ltr">TV Login</h1>
+  <div class="tv">
+    <div class="screen-box">
+      <div class="screen">
+        <form method="post" action="{% url 'tv_login' %}">
+          {% csrf_token %}
+          {% if form.errors %}
+          <p class="error">{% for error in form.non_field_errors %}{{ error }}{% empty %}نام کاربری و رمز را وارد کنید.{% endfor %}</p>
+          {% endif %}
+          <label for="id_username">نام کاربری</label>
+          <input type="text" name="username" id="id_username" value="{{ form.username.value|default:'' }}"
+                 dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="150" required autofocus>
+          <label for="id_password">رمز عبور</label>
+          <input type="password" name="password" id="id_password" dir="ltr" autocomplete="current-password" required>
+          <label class="show"><input type="checkbox" id="show"> نمایش رمز</label>
+          <button>ورود</button>
+        </form>
+      </div>
+    </div>
+    <div class="chin"></div>
+    <div class="stand"><i></i><i></i></div>
+  </div>
+</div>
+<script>
+document.getElementById("show").onchange = function () {
+  document.getElementById("id_password").type = this.checked ? "text" : "password";
+};
+</script>
+</body>
+</html>

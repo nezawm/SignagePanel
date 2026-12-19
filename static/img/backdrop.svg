@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<defs><radialGradient id="g"><stop offset="0" stop-color="#e8e0cd" stop-opacity=".10"/><stop offset=".55" stop-color="#b9814a" stop-opacity=".05"/><stop offset=".72" stop-color="#b9814a" stop-opacity="0"/></radialGradient></defs>
+<rect width="1600" height="900" fill="#2b1b12"/>
+<polygon points="-80.0,900.0 520.0,300.0 760.0,300.0 160.0,900.0" fill="#35241a"/>
+<polygon points="1000.0,900.0 1600.0,300.0 1700.0,300.0 1700.0,900.0" fill="#3d2a1e"/>
+<polygon points="1120.0,0.0 1600.0,0.0 1600.0,480.0" fill="#221610"/>
+<rect x="37.5" y="899.0" width="742.4" height="7.0" fill="#b9814a" opacity="1" transform="rotate(-45.0 37.5 902.5)"/>
+<rect x="557.5" y="374.0" width="643.4" height="7.0" fill="#b9814a" opacity="1" transform="rotate(45.0 557.5 377.5)"/>
+<rect x="148.9" y="899.6" width="582.8" height="3.0" fill="#b9814a" opacity="0.55" transform="rotate(-45.0 148.9 901.1)"/>
+<rect x="558.9" y="487.4" width="483.8" height="3.0" fill="#b9814a" opacity="0.55" transform="rotate(45.0 558.9 488.9)"/>
+<rect x="1187.5" y="-6.0" width="586.8" height="7.0" fill="#b9814a" opacity="1" transform="rotate(45.0 1187.5 -2.5)"/>
+<rect x="1288.9" y="-2.6" width="441.4" height="3.0" fill="#b9814a" opacity="0.55" transform="rotate(45.0 1288.9 -1.1)"/>
+<rect x="-1.1" y="159.6" width="229.3" height="3.0" fill="#b9814a" opacity="0.8" transform="rotate(-45.0 -1.1 161.1)"/>
+<rect x="-1.1" y="229.6" width="328.3" height="3.0" fill="#b9814a" opacity="0.8" transform="rotate(-45.0 -1.1 231.1)"/>
+<polygon points="0,0 190,0 0,190" fill="#b9814a"/>
+<circle cx="800" cy="414" r="450" fill="url(#g)"/>
+</svg>
