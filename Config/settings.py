@@ -28,8 +28,9 @@ if not SECRET_KEY:
             raise ImproperlyConfigured("فایل secret.key خالی است؛ آن را پاک کنید تا دوباره ساخته شود.")
 
 # برنامه پشت reverse proxy (با HTTPS) اجرا می‌شود و دامنه را خود پروکسی کنترل می‌کند.
-ALLOWED_HOSTS = env_list("ALLOWED_HOSTS") + ["127.0.0.1"]
-CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS') or ['*']
+
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS')
 INSTALLED_APPS = [
     "django.contrib.auth",
     "django.contrib.contenttypes",
